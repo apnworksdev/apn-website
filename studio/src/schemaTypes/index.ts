@@ -1,4 +1,5 @@
 import project from './documents/project'
+import tag from './documents/tag'
 
 import homepage from './singletons/homepage'
 import services from './singletons/services'
@@ -32,6 +33,7 @@ import textLinks from './objects/textLinks'
 export const schemaTypes = [
   // Documents
   project,
+  tag,
   
   // Singletons
   homepage,

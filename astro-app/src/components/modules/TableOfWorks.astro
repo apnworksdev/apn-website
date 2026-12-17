@@ -68,6 +68,43 @@ const projects = module.projects ?? [];
 const alphaGroups = projects.length > 0 ? groupProjectsByLetter(projects) : null;
 const yearGroups = projects.length > 0 ? groupProjectsByYear(projects) : null;
 
+function normalizeSearch(value: string): string {
+  return value.normalize("NFD").replace(/\p{Mark}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function projectSearchText(project: Project): string {
+  const parts = [
+    project.title,
+    project.status ? formatStatus(project.status) : "",
+    project.year ? String(project.year) : "",
+    project.client,
+    project.location,
+    project.excerpt,
+    ...(project.tags ?? []).map((tag) => tag.title),
+  ];
+  return normalizeSearch(parts.filter((part) => part).join(" "));
+}
+
+function projectTagIds(project: Project): string {
+  const ids = new Set<string>();
+  for (const tag of project.tags ?? []) {
+    if (tag?._id) ids.add(tag._id);
+  }
+  return [...ids].join(" ");
+}
+
+const usedTagIds = new Set(
+  projects.flatMap((project) => projectTagIds(project).split(" ").filter(Boolean))
+);
+const seenFilterIds = new Set<string>();
+const filters = (module.filters ?? []).filter((tag) => {
+  if (!tag?._id || !tag.title || !usedTagIds.has(tag._id) || seenFilterIds.has(tag._id)) {
+    return false;
+  }
+  seenFilterIds.add(tag._id);
+  return true;
+});
+
 function projectPageHref(project: Project): string {
   if (project.listOnly || !project.slug?.current) return "";
   return `/project/${project.slug.current}`;
@@ -100,6 +137,65 @@ function previewMedia(project: Project): { image: string; video: string; poster:
 
 <section class="table-of-works" data-table-of-works>
   <div class="table-of-works__header">
+    <div class="table-of-works__tools font-m">
+      <div class="table-of-works__tools-row">
+        {filters.length > 0 && (
+          <div class="table-of-works__filter-slot">
+            <button
+              type="button"
+              class="table-of-works__filter-toggle sans"
+              data-filter-toggle
+              aria-expanded="false"
+              aria-controls={`table-filters-${module._key}`}
+            >
+              <span class="table-of-works__filter-label">Filter</span><sup class="table-of-works__filter-mark" data-filter-mark aria-hidden="true"></sup>
+            </button>
+            <div
+              id={`table-filters-${module._key}`}
+              class="table-of-works__filters"
+              data-filter-list
+              role="group"
+              aria-label="Filter projects"
+              aria-hidden="true"
+              inert
+            >
+              <button
+                type="button"
+                class="table-of-works__filter sans is-active"
+                data-filter="all"
+                aria-pressed="true"
+              >
+                All
+              </button>
+              {filters.map((tag) => (
+                <button
+                  type="button"
+                  class="table-of-works__filter sans"
+                  data-filter={tag._id}
+                  aria-pressed="false"
+                >
+                  {tag.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <input
+          type="search"
+          class="table-of-works__search sans"
+          data-project-search
+          placeholder="Search"
+          aria-label="Search projects"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+      </div>
+    </div>
+
+    <h2 class="table-of-works__title small-caps font-m">
+      <strong>T</strong>able of <strong>W</strong>orks
+    </h2>
+
     <div class="table-of-works__sort font-m">
       <button
         type="button"
@@ -118,10 +214,6 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         123
       </button>
     </div>
-
-    <h2 class="table-of-works__title small-caps font-m">
-      <strong>T</strong>able of <strong>W</strong>orks
-    </h2>
   </div>
 
   {alphaGroups && (
@@ -141,6 +233,8 @@ function previewMedia(project: Project): { image: string; video: string; poster:
                     href={href || undefined}
                     class="table-of-works__item"
                     data-project-preview
+                    data-tags={projectTagIds(project)}
+                    data-search={projectSearchText(project)}
                     data-preview-title={project.title ?? ""}
                     data-preview-excerpt={project.excerpt ?? project.description ?? ""}
                     data-preview-image={preview.image}
@@ -179,6 +273,8 @@ function previewMedia(project: Project): { image: string; video: string; poster:
                   href={href || undefined}
                   class="table-of-works__item"
                   data-project-preview
+                  data-tags={projectTagIds(project)}
+                  data-search={projectSearchText(project)}
                   data-preview-title={project.title ?? ""}
                   data-preview-excerpt={project.excerpt ?? project.description ?? ""}
                   data-preview-image={preview.image}
@@ -214,6 +310,133 @@ function previewMedia(project: Project): { image: string; video: string; poster:
     document.querySelectorAll<HTMLElement>("[data-table-of-works]").forEach((root) => {
       const buttons = root.querySelectorAll<HTMLButtonElement>("[data-sort]");
       const views = root.querySelectorAll<HTMLElement>("[data-sort-view]");
+      const filterButtons = root.querySelectorAll<HTMLButtonElement>("[data-filter]");
+      const filterToggle = root.querySelector<HTMLButtonElement>("[data-filter-toggle]");
+      const filterMark = root.querySelector<HTMLElement>("[data-filter-mark]");
+      const filterList = root.querySelector<HTMLElement>("[data-filter-list]");
+      const filterSlot = root.querySelector<HTMLElement>(".table-of-works__filter-slot");
+      let filtersOpen = false;
+      const searchInput = root.querySelector<HTMLInputElement>("[data-project-search]");
+      let activeFilter =
+        [...filterButtons].find((button) => button.classList.contains("is-active"))?.dataset.filter ??
+        "all";
+
+      const selectedFilterLabel = () => {
+        if (activeFilter === "all") return "";
+        return (
+          [...filterButtons].find((button) => button.dataset.filter === activeFilter)?.textContent?.trim() ??
+          ""
+        );
+      };
+
+      const syncFilterToggle = () => {
+        if (!filterToggle) return;
+        const label = selectedFilterLabel();
+        filterToggle.setAttribute("aria-label", label ? `Filter, ${label}` : "Filter");
+        if (filterMark) filterMark.textContent = label;
+      };
+
+      let motion = 0;
+
+      const motionMs = () => {
+        const duration = getComputedStyle(filterSlot!).transitionDuration.split(",")[0]?.trim() ?? "0s";
+        if (duration.endsWith("ms")) return parseFloat(duration);
+        if (duration.endsWith("s")) return parseFloat(duration) * 1000;
+        return 0;
+      };
+
+      const animateWidth = (element: HTMLElement, width: number) => {
+        const start = element.getBoundingClientRect().width;
+        element.style.width = `${start}px`;
+        void element.offsetWidth;
+        element.style.width = `${width}px`;
+      };
+
+      const contentWidth = (element: HTMLElement) => {
+        const previousWidth = element.style.width;
+        const previousTransition = element.style.transition;
+        element.style.transition = "none";
+        element.style.width = "max-content";
+        const width = element.getBoundingClientRect().width;
+        element.style.width = previousWidth;
+        void element.offsetWidth;
+        element.style.transition = previousTransition;
+        return width;
+      };
+
+      const waitForWidth = (target: number) =>
+        new Promise<void>((resolve) => {
+          const generation = motion;
+          const started = performance.now();
+          const tick = () => {
+            if (generation !== motion || !filterSlot) return;
+            const width = filterSlot.getBoundingClientRect().width;
+            if (Math.abs(width - target) < 1 || performance.now() - started > 1500) {
+              resolve();
+              return;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+
+      const setFiltersOpen = (open: boolean) => {
+        if (!filterToggle || !filterList || !filterSlot || open === filtersOpen) return;
+
+        motion += 1;
+        const generation = motion;
+        filtersOpen = open;
+
+        filterSlot.classList.toggle("is-open", open);
+        filterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        filterList.setAttribute("aria-hidden", open ? "false" : "true");
+        filterList.inert = !open;
+        syncFilterToggle();
+
+        if (motionMs() === 0) {
+          filterToggle.style.width = "";
+          filterList.style.width = open ? `${contentWidth(filterList)}px` : "";
+          filterSlot.style.width = open ? `${filterList.getBoundingClientRect().width}px` : "";
+          return;
+        }
+
+        if (open) {
+          const openWidth = contentWidth(filterList);
+          animateWidth(filterToggle, 0);
+          animateWidth(filterList, openWidth);
+          animateWidth(filterSlot, openWidth);
+          return;
+        }
+
+        const closeWidth = contentWidth(filterToggle);
+        animateWidth(filterToggle, closeWidth);
+        animateWidth(filterList, 0);
+        animateWidth(filterSlot, closeWidth);
+        void waitForWidth(closeWidth).then(() => {
+          if (generation !== motion || filtersOpen || !filterSlot || !filterToggle || !filterList) return;
+          filterToggle.style.width = "";
+          filterList.style.width = "";
+          filterSlot.style.width = "";
+        });
+      };
+
+      signal.addEventListener("abort", () => {
+        motion += 1;
+      });
+
+      filterToggle?.addEventListener("click", () => setFiltersOpen(!filtersOpen), { signal });
+
+      document.addEventListener(
+        "pointerdown",
+        (event) => {
+          if (!filtersOpen) return;
+          const target = event.target;
+          if (!(target instanceof Node)) return;
+          if (root.querySelector(".table-of-works__tools")?.contains(target)) return;
+          setFiltersOpen(false);
+        },
+        { signal }
+      );
 
       buttons.forEach((button) => {
         button.addEventListener(
@@ -235,6 +458,57 @@ function previewMedia(project: Project): { image: string; video: string; poster:
           { signal }
         );
       });
+
+      const normalizeSearch = (value: string) =>
+        value.normalize("NFD").replace(/\p{Mark}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+      const applyFilter = () => {
+        const query = normalizeSearch(searchInput?.value ?? "");
+
+        root.querySelectorAll<HTMLElement>("[data-project-preview]").forEach((item) => {
+          const tags = (item.dataset.tags ?? "").split(" ").filter(Boolean);
+          const tagMatch = activeFilter === "all" || tags.includes(activeFilter);
+          const textMatch = !query || (item.dataset.search ?? "").includes(query);
+          item.classList.toggle("is-inactive", !(tagMatch && textMatch));
+        });
+
+        root.querySelectorAll<HTMLElement>("[data-letter]").forEach((group) => {
+          const hasActive = Boolean(group.querySelector("[data-project-preview]:not(.is-inactive)"));
+          group.querySelector(".table-of-works__letter")?.classList.toggle("is-inactive", !hasActive);
+        });
+      };
+
+      filterButtons.forEach((button) => {
+        button.addEventListener(
+          "click",
+          () => {
+            const filter = button.dataset.filter;
+            if (!filter) return;
+            activeFilter = filter;
+
+            filterButtons.forEach((btn) => {
+              const active = btn.dataset.filter === filter;
+              btn.classList.toggle("is-active", active);
+              btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+
+            applyFilter();
+            syncFilterToggle();
+          },
+          { signal }
+        );
+      });
+
+      searchInput?.addEventListener("input", () => applyFilter(), { signal });
+      searchInput?.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.key !== "Escape") return;
+          searchInput.value = "";
+          applyFilter();
+        },
+        { signal }
+      );
     });
   };
 

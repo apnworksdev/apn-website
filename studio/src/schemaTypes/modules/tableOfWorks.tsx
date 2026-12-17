@@ -17,6 +17,20 @@ export default defineType({
       type: 'string',
     }),
     defineField({
+      name: 'filters',
+      title: 'Filters',
+      description:
+        'Tags to offer as filters. A tag is shown on the site only when at least one project in this list uses it.',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{type: 'tag'}],
+        }),
+      ],
+      validation: (Rule) => Rule.unique(),
+    }),
+    defineField({
       name: 'projects',
       title: 'Projects',
       type: 'array',
@@ -33,12 +47,16 @@ export default defineType({
     select: {
       title: 'title',
       projectCount: 'projects',
+      filterCount: 'filters',
     },
-    prepare({title, projectCount}) {
+    prepare({title, projectCount, filterCount}) {
       const count = projectCount?.length || 0
+      const filters = filterCount?.length || 0
+      const projectsLabel = `${count} project${count !== 1 ? 's' : ''}`
+      const filtersLabel = filters ? ` · ${filters} filter${filters !== 1 ? 's' : ''}` : ''
       return {
         title: title || 'Table of Works',
-        subtitle: `${count} project${count !== 1 ? 's' : ''}`,
+        subtitle: `${projectsLabel}${filtersLabel}`,
       }
     },
   },

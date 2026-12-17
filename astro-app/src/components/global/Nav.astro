@@ -101,9 +101,31 @@ const navItems = (items.length > 0 ? items : fallbackItems)
 </nav>
 
 <script>
+  import { navigate } from "astro:transitions/client";
+
   let abortController: AbortController | null = null;
+  let pendingInternalNav = false;
+  let arrivedFromSite = false;
+  let arrivalPath = "";
+
+  document.addEventListener("astro:before-preparation", () => {
+    pendingInternalNav = true;
+  });
+
+  const noteArrival = () => {
+    if (pendingInternalNav) {
+      arrivedFromSite = true;
+      pendingInternalNav = false;
+      arrivalPath = location.pathname;
+      return;
+    }
+    if (arrivalPath === location.pathname) return;
+    arrivedFromSite = false;
+    arrivalPath = location.pathname;
+  };
 
   const bootNav = () => {
+    noteArrival();
     abortController?.abort();
     abortController = new AbortController();
     const { signal } = abortController;
@@ -117,8 +139,11 @@ const navItems = (items.length > 0 ? items : fallbackItems)
     const isProjectNav = navRoot?.dataset.nav === "project";
 
     const goBack = () => {
-      if (window.history.length > 1) window.history.back();
-      else window.location.assign("/");
+      if (arrivedFromSite && window.history.length > 1) {
+        window.history.back();
+        return;
+      }
+      void navigate("/");
     };
 
     document.querySelectorAll<HTMLElement>("[data-nav-back]").forEach((el) => {

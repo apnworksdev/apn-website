@@ -429,6 +429,51 @@ function placeOutsideMedia(block: HTMLElement): void {
   }
 }
 
+const MEDIA_LEFT = "case-study__media--left";
+const MEDIA_RIGHT = "case-study__media--right";
+
+function mediaHosts(root: ParentNode): HTMLElement[] {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(
+      ".case-study__figure:not(.case-study__figure--separator), .case-study__text-media-figure, .case-study__text-media-outside",
+    ),
+  );
+}
+
+function setMediaSide(host: HTMLElement, side: "left" | "right" | null): void {
+  host.classList.toggle(MEDIA_LEFT, side === "left");
+  host.classList.toggle(MEDIA_RIGHT, side === "right");
+  const media = host.querySelector<HTMLElement>(".case-study__media-element");
+  if (!media) return;
+  media.classList.toggle(MEDIA_LEFT, side === "left");
+  media.classList.toggle(MEDIA_RIGHT, side === "right");
+}
+
+function columnSide(el: HTMLElement, block: HTMLElement): "left" | "right" | null {
+  if (isColumnMode() || block.dataset.mode === "stack" || block.dataset.mode === "column") return null;
+
+  const col = el.closest<HTMLElement>(".case-study__col");
+  if (col?.dataset.col === "0") return "left";
+  if (col?.dataset.col === "1") return "right";
+
+  if (el.dataset.placed === "true") {
+    return el.dataset.outsidePosition === "right" ? "right" : "left";
+  }
+
+  if (block.dataset.mode !== "text-flow") return null;
+
+  const blockRect = block.getBoundingClientRect();
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 1 || blockRect.width < 1) return null;
+  const mid = blockRect.left + blockRect.width / 2;
+  return rect.left + rect.width / 2 <= mid ? "left" : "right";
+}
+
+function markMediaColumns(block: HTMLElement): void {
+  const hosts = new Set<HTMLElement>([...mediaHosts(block), ...figuresFor(block)]);
+  for (const host of hosts) setMediaSide(host, columnSide(host, block));
+}
+
 function layoutBlock(block: HTMLElement): void {
   prepareOutsideMedia(block);
   clearBaselineSnap(block);
@@ -495,6 +540,7 @@ export function initCaseStudyLayout(): void {
       if (!document.contains(block)) continue;
       layoutBlock(block);
       placeOutsideMedia(block);
+      markMediaColumns(block);
     }
   };
 

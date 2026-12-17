@@ -6,54 +6,69 @@ import ServicesMedia from "./ServicesMedia.astro";
 
 interface Props {
   module: ServiceModule;
+  index: number;
 }
 
-const { module } = Astro.props;
+const { module, index } = Astro.props;
 const project = module.exampleProject;
 const projectHref =
   project?.slug?.current && !project.listOnly ? `/project/${project.slug.current}` : undefined;
 const hasExample = Boolean(project || module.exampleMedia?.length || module.exampleCaption);
+const columns = index % 2 === 0 ? "copy-example" : "example-copy";
 ---
 
-<article class="services__service">
-  {module.capitular?.asset && (
-    <SanityImage
-      image={module.capitular}
-      alt={module.capitular.alt || ""}
-      width={400}
-    />
-  )}
+<article class="services__service" data-columns={columns}>
+  <div class="services__col services__copy">
+    {(module.capitular?.asset || (module.intro && module.intro.length > 0)) && (
+      <div class="services__lead">
+        {module.capitular?.asset && (
+          <SanityImage
+            class="services__capitular"
+            image={module.capitular}
+            alt={module.capitular.alt || ""}
+            width={400}
+          />
+        )}
 
-  {module.intro && module.intro.length > 0 && (
-    <div class="services__intro">
-      <PortableText content={module.intro} />
-    </div>
-  )}
+        {module.intro && module.intro.length > 0 && (
+          <div class="services__intro font-m">
+            <PortableText content={module.intro} />
+          </div>
+        )}
+      </div>
+    )}
 
-  {module.clients && module.clients.length > 0 && (
-    <ul class="services__clients">
-      {module.clients.map((client) => (
-        <li data-current={client.current ? "true" : undefined}>{client.name}</li>
-      ))}
-    </ul>
-  )}
+    {module.clients && module.clients.length > 0 && (
+      <ul class="services__clients font-s">
+        {module.clients.map((client) => (
+          <li data-current={client.current ? "true" : undefined}>{client.name}</li>
+        ))}
+      </ul>
+    )}
 
-  {hasExample && (
-    <div class="services__example">
-      {project?.title && (
-        <p>
-          {projectHref ? <a href={projectHref}>{project.title}</a> : project.title}
-        </p>
-      )}
-      <ServicesMedia media={module.exampleMedia} caption={module.exampleCaption} />
-    </div>
-  )}
+    <ServicesMedia media={module.media} caption={module.caption} />
+  </div>
 
-  <ServicesMedia media={module.media} caption={module.caption} />
+  <div class="services__col services__case">
+    {hasExample && (
+      <div class="services__example">
+        {project?.title && (
+          <p class="services__example-title font-s small-caps">
+            {projectHref ? <a href={projectHref}>{project.title}</a> : project.title}
+          </p>
+        )}
+        <ServicesMedia
+          media={module.exampleMedia}
+          caption={module.exampleCaption}
+          projectHref={projectHref}
+        />
+      </div>
+    )}
 
-  {module.phases && module.phases.length > 0 && (
-    <div class="services__phases">
-      <PortableText content={module.phases} />
-    </div>
-  )}
+    {module.phases && module.phases.length > 0 && (
+      <div class="services__phases font-m">
+        <PortableText content={module.phases} />
+      </div>
+    )}
+  </div>
 </article>

@@ -38,7 +38,7 @@ for (const module of modules) {
 }
 ---
 
-<Layout title={title}>
+<Layout title={title} navVariant="project">
   <section class="services">
     <h1 class="services__title font-s small-caps">{title}</h1>
 
@@ -46,8 +46,8 @@ for (const module of modules) {
       if (block.kind === "services") {
         return (
           <div class="services__modules">
-            {block.modules.map((module) => (
-              <ServiceModule module={module} />
+            {block.modules.map((module, index) => (
+              <ServiceModule module={module} index={index} />
             ))}
           </div>
         );

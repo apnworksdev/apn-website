@@ -7,12 +7,13 @@ import SanityImage from "../SanityImage.astro";
 interface Props {
   media?: MediaItem[];
   caption?: string;
+  projectHref?: string;
 }
 
-const { media, caption } = Astro.props;
+const { media, caption, projectHref } = Astro.props;
 const item = media?.[0];
 
-if (!item && !caption) {
+if (!item && !caption && !projectHref) {
   return null;
 }
 
@@ -22,14 +23,27 @@ if (item?._type === "file" && item.poster?.asset) {
 }
 ---
 
-<figure>
+<figure class="services__figure">
   {item?._type === "image" && item.asset && (
-    <SanityImage image={item} alt={item.alt || caption || ""} width={1600} />
+    <SanityImage
+      class="services__media"
+      image={item}
+      alt={item.alt || caption || ""}
+      width={1200}
+      sizes="(max-width: 820px) 350px, 300px"
+    />
   )}
   {item?._type === "file" && item.asset && "url" in item.asset && (
-    <video autoplay loop muted playsinline preload="metadata" poster={posterUrl}>
+    <video class="services__media" autoplay loop muted playsinline preload="metadata" poster={posterUrl}>
       <source src={(item.asset as FileAsset).url} type={(item.asset as FileAsset).mimeType || "video/mp4"} />
     </video>
   )}
-  {caption && <figcaption>{caption}</figcaption>}
+  {(caption || projectHref) && (
+    <figcaption class="services__caption font-s">
+      {caption}
+      {projectHref && (
+        <a class="services__view-project" href={projectHref}>View project</a>
+      )}
+    </figcaption>
+  )}
 </figure>

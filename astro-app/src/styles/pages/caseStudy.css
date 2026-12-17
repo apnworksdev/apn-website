@@ -128,6 +128,16 @@
   object-fit: contain;
 }
 
+@media only screen and (min-width: 1251px) {
+  .case-study__figure--outer.case-study__media--left .case-study__media-element {
+    object-position: right center;
+  }
+  
+  .case-study__figure--outer.case-study__media--right .case-study__media-element {
+    object-position: left center;
+  }
+}
+
 .case-study__figure--outer-bleed .case-study__caption {
   position: absolute;
   top: 100%;

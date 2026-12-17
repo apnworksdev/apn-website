@@ -55,14 +55,14 @@ html {
 
 .home-backdrop {
   display: none;
-  opacity: 0.06;
+  opacity: 0.05;
 }
 
 html.has-home-backdrop .home-backdrop {
   display: block;
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 2;
   overflow: hidden;
   pointer-events: none;
 }

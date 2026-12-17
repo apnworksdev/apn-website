@@ -214,6 +214,10 @@ export async function getHomepage(): Promise<Homepage | null> {
           disclaimer
         },
         _type == "tableOfWorks" => {
+          filters[]->{
+            _id,
+            title
+          },
           projects[]->{
             _id,
             title,
@@ -225,7 +229,11 @@ export async function getHomepage(): Promise<Homepage | null> {
             year,
             client,
             location,
-            status
+            status,
+            tags[]->{
+              _id,
+              title
+            }
           }
         },
         _type == "textModule" => {
@@ -384,10 +392,16 @@ export interface HeroModule {
   disclaimer?: PortableTextBlock[];
 }
 
+export interface ProjectTag {
+  _id: string;
+  title?: string;
+}
+
 export interface TableOfWorksModule {
   _type: "tableOfWorks";
   _key: string;
   menuLink?: string;
+  filters?: ProjectTag[];
   projects?: Project[];
 }
 
@@ -506,6 +520,7 @@ export interface Project {
   title?: string;
   layout?: "standard" | "caseStudy";
   listOnly?: boolean;
+  tags?: ProjectTag[];
   slug?: Slug;
   thumbnail?: MediaItem[];
   excerpt?: string;

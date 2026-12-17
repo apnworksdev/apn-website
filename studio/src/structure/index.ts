@@ -1,5 +1,5 @@
 import type {StructureResolver} from 'sanity/structure'
-import {HomeIcon, FolderIcon, IceCreamIcon, DocumentsIcon} from '@sanity/icons'
+import {HomeIcon, FolderIcon, IceCreamIcon, DocumentsIcon, TagsIcon} from '@sanity/icons'
 
 /**
  * Studio Structure Configuration
@@ -20,6 +20,11 @@ export const structure: StructureResolver = (S) =>
             .title('Projects')
             .filter('_type == "project"')
         ),
+
+      S.listItem()
+        .title('Tags')
+        .icon(TagsIcon)
+        .child(S.documentTypeList('tag').title('Tags')),
 
       S.divider(),
 
@@ -57,6 +62,9 @@ export const structure: StructureResolver = (S) =>
 
       // All other document types
       ...S.documentTypeListItems().filter(
-        (listItem) => !['project', 'homepage', 'services', 'featuredCarousel'].includes(listItem.getId() as string)
+        (listItem) =>
+          !['project', 'tag', 'homepage', 'services', 'featuredCarousel'].includes(
+            listItem.getId() as string
+          )
       ),
     ])

@@ -39,6 +39,8 @@ Astro.response.headers.set(
 );
 
 const isProjectPage = navVariant === "project";
+const isServicesPage =
+  Astro.url.pathname === "/services" || Astro.url.pathname === "/services/";
 const [homepage, favicon] = await Promise.all([
   isProjectPage ? getHomepage() : Promise.resolve(null),
   getFavicon(),
@@ -106,7 +108,7 @@ const absoluteOgImage = ogImage
     </style>
     <ClientRouter />
   </head>
-  <body>
+  <body class:list={[isServicesPage && "is-services-page"]}>
     <div
       class="home-backdrop"
       data-home-backdrop
@@ -287,8 +289,21 @@ const absoluteOgImage = ogImage
         return pathname === "/" || pathname === "";
       }
 
-      function isProjectPath(pathname: string) {
-        return pathname.startsWith("/project/");
+      function isServicesPath(pathname: string) {
+        return pathname === "/services" || pathname === "/services/";
+      }
+
+      function syncServicesPage() {
+        document.body.classList.toggle("is-services-page", isServicesPath(location.pathname));
+      }
+
+      /** Project pages and /services keep the homepage parked behind the overlay. */
+      function isOverlayPath(pathname: string) {
+        return (
+          pathname.startsWith("/project/") ||
+          pathname === "/services" ||
+          pathname === "/services/"
+        );
       }
 
       function toUrl(value: URL | string | undefined) {
@@ -314,13 +329,54 @@ const absoluteOgImage = ogImage
       function pauseLayerVideos(root: ParentNode | null) {
         if (!root) return;
         for (const video of root.querySelectorAll("video")) {
+          if (video.autoplay) video.dataset.resumeAutoplay = "true";
           video.pause();
           video.removeAttribute("autoplay");
         }
       }
 
+      function resumeLayerVideos(root: ParentNode | null) {
+        if (!root) return;
+        for (const video of root.querySelectorAll("video")) {
+          if (video.dataset.resumeAutoplay !== "true" && !video.autoplay) continue;
+          video.autoplay = true;
+          delete video.dataset.resumeAutoplay;
+          void video.play().catch(() => {});
+        }
+      }
+
       let savedScroll = 0;
       let arrivingHomeFromProject = false;
+
+      /** Scroll kept in sessionStorage belongs to the parked homepage.
+       *  A full load of an inner page renders that homepage at the top, so the
+       *  stored position is dropped and Back/Escape return to the top as well.
+       */
+      function rememberParkedHomeScroll() {
+        if (!isOverlayPath(location.pathname)) return;
+        const layer = document.querySelector<HTMLElement>(
+          "[data-home-backdrop] [data-home-layer]",
+        );
+        const match = /translateY\((-?\d+(?:\.\d+)?)px\)/.exec(layer?.style.transform ?? "");
+        const parked = match ? Math.max(0, Math.round(Math.abs(Number(match[1])))) : null;
+        if (parked == null) {
+          savedScroll = 0;
+          try {
+            sessionStorage.removeItem(HOME_SCROLL_KEY);
+          } catch {
+            /* private mode */
+          }
+          return;
+        }
+        savedScroll = parked;
+        try {
+          sessionStorage.setItem(HOME_SCROLL_KEY, String(parked));
+        } catch {
+          /* private mode */
+        }
+      }
+
+      rememberParkedHomeScroll();
 
       const parkHomepage = (scrollY: number) => {
         const backdrop = document.querySelector<HTMLElement>("[data-home-backdrop]");
@@ -350,6 +406,7 @@ const absoluteOgImage = ogImage
         backdrop?.replaceChildren();
         backdrop?.removeAttribute("aria-hidden");
         backdrop?.removeAttribute("inert");
+        resumeLayerVideos(main?.querySelector("[data-home-layer]") ?? null);
         document.documentElement.classList.remove(
           "has-home-backdrop",
           "is-project-page",
@@ -358,6 +415,7 @@ const absoluteOgImage = ogImage
           "home-departing",
           "page-swap",
         );
+        document.body.classList.remove("is-services-page");
       };
 
       function waitForPagePaint(): Promise<void> {
@@ -393,7 +451,8 @@ const absoluteOgImage = ogImage
         const html = document.documentElement;
         if (html.classList.contains("page-leaving")) return;
 
-        if (isProjectPath(location.pathname)) {
+        syncServicesPage();
+        if (isOverlayPath(location.pathname)) {
           html.classList.add("is-project-page", "has-home-backdrop");
           pauseLayerVideos(document.querySelector("[data-home-backdrop]"));
         }
@@ -410,7 +469,7 @@ const absoluteOgImage = ogImage
         const to = toUrl(prep.to);
         arrivingHomeFromProject = false;
 
-        if (isHomePath(from.pathname) && to && isProjectPath(to.pathname)) {
+        if (isHomePath(from.pathname) && to && isOverlayPath(to.pathname)) {
           savedScroll = window.scrollY;
           try {
             sessionStorage.setItem(HOME_SCROLL_KEY, String(savedScroll));
@@ -419,9 +478,9 @@ const absoluteOgImage = ogImage
           }
         }
 
-        const leavingProject = isProjectPath(from.pathname);
+        const leavingProject = isOverlayPath(from.pathname);
         const leavingHomeForProject =
-          isHomePath(from.pathname) && Boolean(to && isProjectPath(to.pathname));
+          isHomePath(from.pathname) && Boolean(to && isOverlayPath(to.pathname));
         if ((!leavingProject && !leavingHomeForProject) || typeof prep.loader !== "function") {
           return;
         }
@@ -446,7 +505,7 @@ const absoluteOgImage = ogImage
         const swap = event as SwapEvent;
         const from = toUrl(swap.from) ?? new URL(location.href);
         const to = toUrl(swap.to);
-        const goingToProject = Boolean(to && isProjectPath(to.pathname));
+        const goingToProject = Boolean(to && isOverlayPath(to.pathname));
         if (goingToProject && isHomePath(from.pathname)) {
           document.documentElement.classList.add("page-swap");
           parkHomepage(savedScroll || window.scrollY);
@@ -490,7 +549,8 @@ const absoluteOgImage = ogImage
         }
 
         arrivingHomeFromProject = false;
-        if (isProjectPath(location.pathname)) {
+        syncServicesPage();
+        if (isOverlayPath(location.pathname)) {
           const backdrop = document.querySelector<HTMLElement>("[data-home-backdrop]");
           if (backdrop?.querySelector("[data-home-layer]")) {
             html.classList.add("is-project-page", "has-home-backdrop");

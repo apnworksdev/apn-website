@@ -54,6 +54,20 @@ export default defineType({
       group: 'main',
     }),
     defineField({
+      name: 'tags',
+      title: 'Tags',
+      description: 'Assign one or more tags. Used to filter this project in the table of works.',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'reference',
+          to: [{type: 'tag'}],
+        }),
+      ],
+      validation: (Rule) => Rule.unique(),
+      group: 'main',
+    }),
+    defineField({
       name: 'status',
       title: 'Status',
       type: 'string',
