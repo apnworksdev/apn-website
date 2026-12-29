@@ -1,4 +1,5 @@
 import {defineType, defineArrayMember} from 'sanity'
+import {linkHrefField} from './linkHref'
 
 /**
  * This is the schema definition for the rich text fields used for
@@ -45,13 +46,7 @@ export default defineType({
             title: 'URL',
             name: 'link',
             type: 'object',
-            fields: [
-              {
-                title: 'URL',
-                name: 'href',
-                type: 'url',
-              },
-            ],
+            fields: [linkHrefField],
           },
         ],
       },

@@ -266,6 +266,15 @@ html.show-visuals .homepage__container {
   z-index: 2;
 }
 
+@media only screen and (max-width: 820px) {
+  .homepage__section-number {
+    transform: rotate(-90deg) translateX(-100%) translateY(0px);
+    transform-origin: top left;
+    left: -15px;
+    padding: 0;
+  }
+}
+
 .homepage__section:has(.module--hero) .homepage__section-number {
   top: var(--separator-large);
 }
@@ -544,8 +553,12 @@ html.show-visuals .homepage__container {
 
   .hero__text,
   .hero__disclaimer {
-    width: var(--home-text);
+    width: 320px;
     max-width: 100%;
+  }
+
+  .hero__text {
+    width: 280px;
   }
 
   .module--text {
@@ -554,7 +567,15 @@ html.show-visuals .homepage__container {
     max-width: 100%;
     margin-left: auto;
     margin-right: auto;
-    gap: var(--separator-medium);
+    display: block;
+  }
+
+  .module--text .text-column {
+    display: contents;
+  }
+
+  .module--text .text-column p {
+    display: inline;
   }
 
   .text-column {
@@ -622,7 +643,7 @@ html.show-visuals .homepage__container {
     width: var(--home-wide);
     max-width: 100%;
     box-sizing: border-box;
-    padding: var(--gap);
+    padding: var(--home-pad);
     margin-left: auto;
     margin-right: auto;
   }
@@ -653,10 +674,56 @@ html.show-visuals .homepage__container {
   }
 
   .homepage__credits {
-    width: var(--home-text);
+    width: 300px;
     max-width: 100%;
     margin-left: auto;
     margin-right: auto;
     padding-bottom: var(--separator-large);
+  }
+  
+  #services-team .module--data-box {
+    max-width: calc(100vw - 100px);
+    width: auto;
+  }
+
+  #clients-collaborators .module--data-box {
+    max-width: calc(100vw - 160px);
+    width: auto;
+  }
+
+  #services-team .module--data-box__grid {
+    display: flex;
+    flex-wrap: wrap;
+    flex-direction: row;
+    column-gap: var(--gap);
+  }
+
+  #services-team .module--data-box__grid .module--data-box__item[data-columns="3"] {
+    flex: 1;
+    width: auto;
+    order: 1;
+  }
+
+  #services-team .module--data-box__grid .module--data-box__item[data-columns="2"] {
+    flex: 2;
+    width: auto;
+    order: 2;
+    margin-top: 0;
+    border-top: none;
+    padding-top: 0;
+    border-left: 0.5px solid var(--black);
+    padding-left: 5px;
+  }
+
+  #services-team .module--data-box__grid .module--data-box__item[data-columns="2"] .portable-text {
+    column-count: 2;
+    column-gap: var(--gap);
+  }
+
+  #services-team .module--data-box__grid .module--data-box__item[data-columns="5"] {
+    width: 100%;
+    order: 3;
+    margin-top: 20px;
+    padding-top: 20px;
   }
 }

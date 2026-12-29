@@ -149,6 +149,7 @@ export async function getServices(): Promise<ServicesPage | null> {
     groq`*[_type == "services"][0]{
       _id,
       title,
+      description,
       modules[]{
         _key,
         _type,
@@ -306,6 +307,7 @@ export interface Homepage {
 export interface ServicesPage {
   _id: string;
   title?: string;
+  description?: string;
   modules?: ServicesPageModule[];
 }
 

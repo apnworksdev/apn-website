@@ -14,36 +14,47 @@ const project = module.exampleProject;
 const projectHref =
   project?.slug?.current && !project.listOnly ? `/project/${project.slug.current}` : undefined;
 const hasExample = Boolean(project || module.exampleMedia?.length || module.exampleCaption);
+const hasClients = Boolean(module.clients && module.clients.length > 0);
+const hasLead = Boolean(module.capitular?.asset || (module.intro && module.intro.length > 0) || hasClients);
 const columns = index % 2 === 0 ? "copy-example" : "example-copy";
 ---
 
 <article class="services__service" data-columns={columns}>
   <div class="services__col services__copy">
-    {(module.capitular?.asset || (module.intro && module.intro.length > 0)) && (
+    {hasLead && (
       <div class="services__lead">
-        {module.capitular?.asset && (
-          <SanityImage
-            class="services__capitular"
-            image={module.capitular}
-            alt={module.capitular.alt || ""}
-            width={400}
-          />
-        )}
+        <div class="services__lead-intro">
+          {module.capitular?.asset && (
+            <SanityImage
+              class="services__capitular"
+              image={module.capitular}
+              alt={module.capitular.alt || ""}
+              width={400}
+            />
+          )}
 
-        {module.intro && module.intro.length > 0 && (
-          <div class="services__intro font-m">
-            <PortableText content={module.intro} />
+          {module.intro && module.intro.length > 0 && (
+            <div class="services__intro font-m">
+              <PortableText content={module.intro} />
+            </div>
+          )}
+        </div>
+
+        {hasClients && (
+          <div class="services__clients">
+            <div class="services__clients-mark">
+              <span class="services__clients-rule" aria-hidden="true"></span>
+              <p class="services__clients-label font-s">Clients</p>
+              <span class="services__clients-rule" aria-hidden="true"></span>
+            </div>
+            <ul class="services__clients-list font-s small-caps">
+              {module.clients.map((client) => (
+                <li data-current={client.current ? "true" : undefined}>{client.name}</li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
-    )}
-
-    {module.clients && module.clients.length > 0 && (
-      <ul class="services__clients font-s">
-        {module.clients.map((client) => (
-          <li data-current={client.current ? "true" : undefined}>{client.name}</li>
-        ))}
-      </ul>
     )}
 
     <ServicesMedia media={module.media} caption={module.caption} />
@@ -52,11 +63,6 @@ const columns = index % 2 === 0 ? "copy-example" : "example-copy";
   <div class="services__col services__case">
     {hasExample && (
       <div class="services__example">
-        {project?.title && (
-          <p class="services__example-title font-s small-caps">
-            {projectHref ? <a href={projectHref}>{project.title}</a> : project.title}
-          </p>
-        )}
         <ServicesMedia
           media={module.exampleMedia}
           caption={module.exampleCaption}

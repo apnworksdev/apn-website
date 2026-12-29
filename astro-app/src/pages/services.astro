@@ -10,6 +10,7 @@ import "../styles/pages/services.css";
 
 const services = await getServices();
 const title = services?.title || "Services";
+const navDescription = services?.description?.trim() || undefined;
 const modules = services?.modules ?? [];
 
 type PageBlock =
@@ -38,7 +39,7 @@ for (const module of modules) {
 }
 ---
 
-<Layout title={title} navVariant="project">
+<Layout title={title} navDescription={navDescription} navVariant="project">
   <section class="services">
     <h1 class="services__title font-s small-caps">{title}</h1>
 

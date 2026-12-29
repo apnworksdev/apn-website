@@ -38,6 +38,17 @@ body.is-services-page {
   text-align: justify;
 }
 
+.services__end {
+  text-align: center;
+  width: calc(var(--column) * 8 + var(--gap) * 7);
+}
+
+.services__end a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 0.5px;
+}
+
 .services__text {
   margin-bottom: var(--separator-large);
   width: calc(var(--column) * 8 + var(--gap) * 7);
@@ -70,18 +81,37 @@ body.is-services-page {
 }
 
 .services__lead {
-  /* display: flex; */
-  gap: var(--gap);
+  --services-clients-gap: 22px;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 15px;
+  align-items: start;
   min-width: 0;
+}
+
+.services__lead:not(:has(.services__capitular)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .services__capitular {
   width: 76px;
-  max-width: 40%;
-  height: fit-content;
+  min-width: 0;
+  height: auto;
   display: block;
+  grid-column: 1;
+  grid-row: 1;
   float: left;
-  margin-right: 8px;
+  margin-right: 6px;
+}
+
+.services__intro {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.services__lead:not(:has(.services__capitular)) .services__intro {
+  grid-column: 1;
 }
 
 .services__intro,
@@ -104,19 +134,92 @@ body.is-services-page {
   margin-top: var(--gap);
 }
 
+.services__lead-intro {
+  grid-column: 1 / -1;
+}
+
 .services__clients {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: 0 10px 3px;
+}
+
+.services__lead:not(:has(.services__capitular)) .services__clients {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.services__clients::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 50%;
+  width: 0.5px;
+  height: calc(50% + 9px);
+  background-color: var(--black);
+  pointer-events: none;
+}
+
+.services__clients-mark {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  width: fit-content;
+}
+
+.services__clients-rule {
+  flex: none;
+  width: 15px;
+  height: 0;
+  border-top: 0.5px solid var(--black);
+}
+
+.services__clients-label {
+  margin: 0;
+  line-height: var(--services-baseline);
+  flex: none;
+}
+
+.services__clients-list {
+  position: relative;
+  grid-column: 2;
+  justify-self: start;
   list-style: none;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 0 3px;
+  padding: 0 0 0 8px;
   line-height: var(--services-baseline);
 }
 
-.services__service[data-columns="copy-example"] .services__clients li[data-current="true"]::after {
-  content: "→";
-  margin-left: 4px;
+.services__clients-list::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: 0px;
+  width: 6px;
+  border-top: 0.5px solid var(--black);
+  border-left: 0.5px solid var(--black);
+  border-bottom: 0.5px solid var(--black);
 }
 
-.services__service[data-columns="example-copy"] .services__clients li[data-current="true"]::before {
-  content: "←";
-  margin-right: 4px;
+.services__clients-list li::before {
+  content: "*";
+  margin-right: 0.3em;
+}
+
+.services__clients-list li[data-current="true"]::after {
+  content: "→";
+  margin-left: 0.35em;
 }
 
 .services__example {
@@ -150,7 +253,7 @@ body.is-services-page {
 }
 
 .services__caption {
-  line-height: var(--services-baseline);
+  line-height: 1.65em;
   text-align: center;
   margin-top: 10px;
 }
@@ -158,9 +261,10 @@ body.is-services-page {
 .services__view-project {
   display: block;
   width: fit-content;
-  margin: 4px auto 0;
+  margin: 14.5px auto 0;
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-underline-offset: 1px;
+  text-decoration-thickness: 0.5px;
 }
 
 .services__list {
@@ -170,11 +274,60 @@ body.is-services-page {
 }
 
 @media only screen and (min-width: 1251px) {
+  .services__service:not(:first-child) .services__lead {
+    margin-top: -112px;
+  }
+
   .services__service {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: var(--gap);
     align-items: start;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients {
+    grid-column: 2;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients::after {
+    left: auto;
+    right: 0;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients-mark {
+    flex-direction: row-reverse;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients-list {
+    margin-left: 0;
+    padding: 0 8px 0 0;
+    text-align: right;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients-list::before {
+    left: auto;
+    right: 0;
+    border-left: 0;
+    border-right: 0.5px solid var(--black);
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients-list li::before {
+    content: none;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients-list li::after {
+    content: "*";
+    margin-left: 0.15em;
+  }
+
+  .services__service[data-columns="example-copy"] .services__clients-list li[data-current="true"]::before {
+    content: "←";
+    margin-right: 0.35em;
   }
 
   .services__service[data-columns="copy-example"] .services__copy,
@@ -189,10 +342,55 @@ body.is-services-page {
     grid-row: 1;
   }
 
+  .services__example {
+    --services-media-overflow: calc(var(--column) * 3 + var(--gap) * 2);
+    padding: 0 5px;
+  }
+
+  .services__example .services__figure {
+    position: relative;
+  }
+
+  .services__example .services__media {
+    width: calc(100% + var(--services-media-overflow));
+    max-width: none;
+  }
+
+  .services__service[data-columns="example-copy"] .services__example .services__media {
+    margin-left: calc(var(--services-media-overflow) * -1);
+  }
+
+  .services__example .services__caption {
+    position: absolute;
+    top: 100%;
+    width: var(--services-media-overflow);
+    margin-top: 12px;
+  }
+
+  .services__service[data-columns="copy-example"] .services__example .services__caption {
+    left: calc(100% + var(--gap));
+    width: calc(var(--services-media-overflow) - var(--gap));
+    text-align: left;
+  }
+
+  .services__service[data-columns="copy-example"] .services__example .services__view-project {
+    margin-left: 0;
+  }
+
+  .services__service[data-columns="example-copy"] .services__example .services__caption {
+    left: calc(var(--services-media-overflow) * -1);
+    width: calc(var(--services-media-overflow) - var(--gap));
+    text-align: right;
+  }
+
+  .services__service[data-columns="example-copy"] .services__example .services__view-project {
+    margin-right: 0;
+  }
+
   .services__modules::before {
     content: "";
     display: block;
-    width: 0.5px;
+    width: 0.1px;
     height: 100%;
     background-color: var(--black);
     position: absolute;
@@ -201,6 +399,58 @@ body.is-services-page {
     z-index: 1;
     transform: translateX(-50%);
     pointer-events: none;
+  }
+}
+
+@media only screen and (max-width: 1250px) {
+  .services__clients-list li[data-current="true"]::after {
+    content: "↓";
+  }
+
+  .services__col {
+    align-items: center;
+  }
+
+  .services__example {
+    width: calc(100% + (var(--column) * 4) + var(--gap) * 4);
+  }
+
+  .services__example .services__figure {
+    position: relative;
+  }
+
+  .services__example .services__caption {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: calc((var(--column) * 2) + var(--gap) * 1);
+    margin-top: 12px;
+    text-align: left;
+  }
+
+  .services__view-project {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .services__copy {
+    display: contents;
+  }
+
+  .services__copy .services__figure {
+    width: 100%;
+  }
+
+  .services__lead {
+    order: 1;
+  }
+
+  .services__col.services__case {
+    order: 2;
+  }
+
+  .services__copy .services__figure {
+    order: 3;
   }
 }
 
@@ -222,5 +472,9 @@ body.is-services-page {
 
   .services__caption {
     margin-top: 3px;
+  }
+
+  .services__lead {
+    grid-template-columns: min(76px, 40%) minmax(0, 1fr);
   }
 }

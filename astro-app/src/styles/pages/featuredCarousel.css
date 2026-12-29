@@ -99,3 +99,15 @@ html.show-visuals.home-arriving.home-arriving-on .featured-carousel__container {
     transition: none;
   }
 }
+
+@media only screen and (max-width: 820px) {
+  [data-rotation="default"] .featured-carousel__media {
+    max-width: calc(100vw - (var(--home-pad) * 2));
+    max-height: calc(100dvh - (var(--separator-medium) * 2));
+  }
+
+  [data-rotation="rotate"] .featured-carousel__media {
+    max-height: calc(100vw - (var(--home-pad) * 2));
+    max-width: calc(100dvh - (var(--separator-medium) * 2));
+  }
+}

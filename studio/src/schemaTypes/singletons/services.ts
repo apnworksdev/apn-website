@@ -15,6 +15,13 @@ export default defineType({
       type: 'string',
     }),
     defineField({
+      name: 'description',
+      title: 'Description',
+      type: 'text',
+      rows: 3,
+      description: 'Short text shown above the book indications, as on project pages.',
+    }),
+    defineField({
       name: 'modules',
       title: 'Modules',
       type: 'array',
