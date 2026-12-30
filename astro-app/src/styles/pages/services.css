@@ -484,8 +484,15 @@ body.is-services-page {
   .services__end,
   .services__list,
   .services__modules {
+    --case-study-measure: 250px;
     width: 100%;
-    max-width: min(350px, calc(100vw - var(--gap) * 2));
+    max-width: var(--case-study-measure);
+  }
+
+  .services__example,
+  .services__end {
+    width: calc(100vw - 48px);
+    max-width: none;
   }
 
   .services__intro,

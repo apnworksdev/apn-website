@@ -318,6 +318,7 @@ function previewMedia(project: Project): { image: string; video: string; poster:
       const filterSlot = root.querySelector<HTMLElement>(".table-of-works__filter-slot");
       const filterLabel = filterToggle?.querySelector<HTMLElement>(".table-of-works__filter-label");
       const compactFilters = window.matchMedia("(max-width: 1250px)");
+      const mobileFilters = window.matchMedia("(max-width: 820px)");
       let filtersOpen = false;
       const searchInput = root.querySelector<HTMLInputElement>("[data-project-search]");
       let activeFilter =
@@ -359,7 +360,7 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         }
         if (filtersOpen) return;
         filterSlot.style.minWidth = `${Math.max(
-          measureToggleWidth("Filter", selectedFilterLabel()),
+          measureToggleWidth("Filter", mobileFilters.matches ? "" : selectedFilterLabel()),
           measureToggleWidth("Close", "")
         )}px`;
       };
@@ -542,6 +543,8 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         },
         { signal }
       );
+
+      mobileFilters.addEventListener("change", () => lockCompactToggleWidth(), { signal });
 
       document.addEventListener(
         "pointerdown",

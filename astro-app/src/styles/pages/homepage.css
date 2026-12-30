@@ -572,7 +572,7 @@ html.show-visuals .homepage__container {
 
 @media only screen and (max-width: 820px) {
   .homepage__container {
-    padding: 0 var(--home-pad) 96px;
+    padding: 0 24px 144px;
   }
 
   .homepage__stamps {
@@ -666,6 +666,22 @@ html.show-visuals .homepage__container {
     padding-top: 1px;
   }
 
+  .table-of-works__filter-toggle {
+    position: relative;
+    overflow: visible;
+  }
+
+  .table-of-works__filter-mark {
+    position: absolute;
+    top: calc(100% - 4px);
+    left: 0;
+    margin: 0;
+    /* font-size: inherit; */
+    line-height: inherit;
+    vertical-align: baseline;
+    white-space: nowrap;
+  }
+
   .table-of-works__sort {
     display: flex;
     gap: 4px;
@@ -687,6 +703,11 @@ html.show-visuals .homepage__container {
   .table-of-works__groups {
     column-count: 1;
     column-gap: 0;
+  }
+
+  .table-of-works__item.is-inactive,
+  .table-of-works__group:has(.table-of-works__letter.is-inactive) {
+    display: none;
   }
 
   .module--data-box {
@@ -728,7 +749,8 @@ html.show-visuals .homepage__container {
     max-width: 100%;
     margin-left: auto;
     margin-right: auto;
-    padding-bottom: var(--separator-large);
+    padding-bottom: 0;
+    margin-bottom: 0;
   }
   
   #services-team .module--data-box {
