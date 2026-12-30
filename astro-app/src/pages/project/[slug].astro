@@ -331,6 +331,10 @@ const navDescription = project?.description?.trim() || project?.excerpt?.trim() 
     if (vh <= 0) return;
 
     const baseOffset = measureTitleClearancePx(title);
+    const inFlowDescription = container.querySelector<HTMLElement>(":scope > .nav__description");
+    const descriptionHeight = inFlowDescription
+      ? Math.ceil(inFlowDescription.getBoundingClientRect().height)
+      : 0;
 
     if (slides.length === 0) {
       container.style.setProperty("--project-title-offset", `${baseOffset}px`);
@@ -339,7 +343,9 @@ const navDescription = project?.description?.trim() || project?.excerpt?.trim() 
 
     const h0 = slides[0]!.getBoundingClientRect().height;
     const firstCenterTop = h0 > 0 ? Math.max(0, (vh - h0) / 2) : 0;
-    const padTop = Math.max(baseOffset, Math.round(firstCenterTop));
+    const padTop = inFlowDescription
+      ? Math.max(baseOffset, Math.round(firstCenterTop) - descriptionHeight)
+      : Math.max(baseOffset, Math.round(firstCenterTop));
     container.style.setProperty("--project-title-offset", `${padTop}px`);
 
     for (const el of slides) {
@@ -554,6 +560,7 @@ const navDescription = project?.description?.trim() || project?.excerpt?.trim() 
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => layout.schedule());
       resizeObserver.observe(ctx.media);
+      resizeObserver.observe(ctx.container);
     }
 
     return {

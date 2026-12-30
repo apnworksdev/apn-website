@@ -33,6 +33,10 @@ nav menu,
   border: none;
 }
 
+.nav__back-mobile {
+  display: none;
+}
+
 /* Flatten so words join the justified menu flow, while staying one <button> */
 nav button {
   display: contents;
@@ -99,7 +103,7 @@ html.show-visuals .nav__visuals-open {
 }
 
 html.show-visuals .nav__visuals-close {
-  display: inline;
+  display: block;
 }
 
 .book__container svg {
@@ -174,6 +178,9 @@ html.show-project-hover .project-hover-preview {
   nav {
     width: auto;
     max-width: calc(100vw - var(--gap) * 2);
+    margin: 0;
+    font-family: Helvetica, Arial, sans-serif;
+    padding: 0 7.5px 17px 6.5px;
   }
 
   .book__indications {
@@ -181,7 +188,53 @@ html.show-project-hover .project-hover-preview {
     padding: 0;
   }
 
-  .nav__visuals-mobile {
+  nav .nav__visuals-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav__visuals-open,
+  html.show-visuals .nav__visuals-close {
     display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    line-height: 1;
+    padding: 0;
+  }
+
+  nav[data-nav="project"] .nav__back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  nav[data-nav="project"] .nav__back .book__container {
+    display: none;
+  }
+
+  .nav__back-mobile {
+    display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+    line-height: 1;
+    padding: 0;
+  }
+
+  main .nav__description {
+    width: min(350px, calc(100vw - var(--gap) * 2));
+    margin: 46px auto var(--separator-medium);
+    text-align: left;
+  }
+
+  .case-study .nav__description,
+  .services .nav__description {
+    width: 140px;
+    max-width: calc(50vw - 40px);
+    margin-left: 50vw;
+    text-align: justify;
   }
 }

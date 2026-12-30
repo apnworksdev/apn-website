@@ -48,7 +48,7 @@ const columns = index % 2 === 0 ? "copy-example" : "example-copy";
               <span class="services__clients-rule" aria-hidden="true"></span>
             </div>
             <ul class="services__clients-list font-s small-caps">
-              {module.clients.map((client) => (
+              {module.clients?.map((client) => (
                 <li data-current={client.current ? "true" : undefined}>{client.name}</li>
               ))}
             </ul>

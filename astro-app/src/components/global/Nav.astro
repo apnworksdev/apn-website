@@ -59,7 +59,7 @@ const navItems = (items.length > 0 ? items : fallbackItems)
 
         <button type="button" data-nav-button data-target="visuals">
           <span class="nav__num font-xs sans">{String(navItems.length + 1).padStart(2, "0")}</span>{" "}
-          <span class="nav__word font-s">Visuals</span>
+          <span class="nav__word font-s">Featured</span>
         </button>
       </menu>
       <div class="nav__underlines" data-nav-underlines aria-hidden="true"></div>
@@ -69,6 +69,7 @@ const navItems = (items.length > 0 ? items : fallbackItems)
     {isProjectNav ? (
       <button type="button" class="nav__back" data-nav-back aria-label="Go to the previous page">
         <Book />
+        <span class="nav__back-mobile font-s" aria-hidden="true">[Back]</span>
       </button>
     ) : (
       <>
@@ -83,8 +84,8 @@ const navItems = (items.length > 0 ? items : fallbackItems)
           aria-pressed="false"
           aria-label="View featured visuals"
         >
-          <span class="nav__visuals-open font-s">Visuals</span>
-          <span class="nav__visuals-close font-s">Close</span>
+          <span class="nav__visuals-open font-s">[Featured]</span>
+          <span class="nav__visuals-close font-s">[Back]</span>
         </button>
       </>
     )}
@@ -137,6 +138,43 @@ const navItems = (items.length > 0 ? items : fallbackItems)
     const navRoot = document.querySelector<HTMLElement>("[data-nav]");
     const underlineLayer = document.querySelector<HTMLElement>("[data-nav-underlines]");
     const isProjectNav = navRoot?.dataset.nav === "project";
+    const mobileNavQuery = window.matchMedia("(max-width: 820px)");
+
+    const placeProjectDescription = () => {
+      const desc = document.querySelector<HTMLElement>(".nav__description");
+      if (!navRoot || !desc || !isProjectNav) return;
+
+      const indications = navRoot.querySelector(".book__indications");
+
+      if (!mobileNavQuery.matches) {
+        desc.style.paddingTop = "";
+        if (indications && desc.parentElement !== navRoot) {
+          navRoot.insertBefore(desc, indications);
+        }
+        return;
+      }
+
+      const beforeTitle =
+        document.querySelector<HTMLElement>(".services__title") ||
+        document.querySelector<HTMLElement>(".case-study__title") ||
+        document.querySelector<HTMLElement>(".project__title-sticky");
+
+      if (!beforeTitle) return;
+
+      const moved = desc.nextElementSibling !== beforeTitle;
+      const paddingChanged = Boolean(desc.style.paddingTop);
+      desc.style.paddingTop = "";
+      beforeTitle.before(desc);
+
+      if (moved || paddingChanged) window.dispatchEvent(new Event("resize"));
+    };
+
+    placeProjectDescription();
+    mobileNavQuery.addEventListener("change", placeProjectDescription, { signal });
+    window.addEventListener("resize", placeProjectDescription, { signal });
+    void document.fonts?.ready.then(() => {
+      if (!signal.aborted) placeProjectDescription();
+    });
 
     const goBack = () => {
       if (arrivedFromSite && window.history.length > 1) {
@@ -233,7 +271,7 @@ const navItems = (items.length > 0 ? items : fallbackItems)
       const showing = document.documentElement.classList.contains("show-visuals");
       document.querySelectorAll<HTMLElement>("[data-visuals-toggle]").forEach((el) => {
         el.setAttribute("aria-pressed", showing ? "true" : "false");
-        el.setAttribute("aria-label", showing ? "Close featured visuals" : "View featured visuals");
+        el.setAttribute("aria-label", showing ? "Back" : "View featured visuals");
       });
     };
 

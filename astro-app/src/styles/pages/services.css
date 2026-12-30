@@ -455,6 +455,31 @@ body.is-services-page {
 }
 
 @media only screen and (max-width: 820px) {
+  .services:has(> .nav__description) .services__title {
+    padding-top: var(--separator-medium);
+  }
+
+  .services__example .services__caption {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    margin-top: 7px;
+    margin-bottom: 5px;
+    text-align: center;
+  }
+
+  .services__view-project {
+    display: inline-block;
+    margin-top: 0;
+    margin-left: 5px;
+  }
+
+  .services__caption {
+    margin-top: 7px;
+    margin-bottom: 5px;
+  }
+
   .services__text,
   .services__end,
   .services__list,
@@ -465,13 +490,8 @@ body.is-services-page {
 
   .services__intro,
   .services__phases,
-  .services__text,
-  .services__end {
+  .services__text {
     text-align: left;
-  }
-
-  .services__caption {
-    margin-top: 3px;
   }
 
   .services__lead {

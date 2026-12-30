@@ -5,6 +5,7 @@ import { urlFor } from "../../utils/image";
 
 interface Props {
   module: TableOfWorksModule;
+  sectionNumber?: number | null;
 }
 
 const { module } = Astro.props;
@@ -315,6 +316,8 @@ function previewMedia(project: Project): { image: string; video: string; poster:
       const filterMark = root.querySelector<HTMLElement>("[data-filter-mark]");
       const filterList = root.querySelector<HTMLElement>("[data-filter-list]");
       const filterSlot = root.querySelector<HTMLElement>(".table-of-works__filter-slot");
+      const filterLabel = filterToggle?.querySelector<HTMLElement>(".table-of-works__filter-label");
+      const compactFilters = window.matchMedia("(max-width: 1250px)");
       let filtersOpen = false;
       const searchInput = root.querySelector<HTMLInputElement>("[data-project-search]");
       let activeFilter =
@@ -329,20 +332,73 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         );
       };
 
+      const isCompactFilters = () => compactFilters.matches;
+
+      const measureToggleWidth = (label: string, markText: string) => {
+        if (!filterToggle) return 0;
+        const clone = filterToggle.cloneNode(true) as HTMLButtonElement;
+        clone.style.position = "absolute";
+        clone.style.visibility = "hidden";
+        clone.style.pointerEvents = "none";
+        clone.style.width = "auto";
+        const cloneLabel = clone.querySelector<HTMLElement>(".table-of-works__filter-label");
+        const cloneMark = clone.querySelector<HTMLElement>("[data-filter-mark]");
+        if (cloneLabel) cloneLabel.textContent = label;
+        if (cloneMark) cloneMark.textContent = markText;
+        (filterSlot ?? filterToggle.parentElement ?? document.body).appendChild(clone);
+        const width = clone.getBoundingClientRect().width;
+        clone.remove();
+        return width;
+      };
+
+      const lockCompactToggleWidth = () => {
+        if (!filterSlot) return;
+        if (!isCompactFilters()) {
+          filterSlot.style.minWidth = "";
+          return;
+        }
+        if (filtersOpen) return;
+        filterSlot.style.minWidth = `${Math.max(
+          measureToggleWidth("Filter", selectedFilterLabel()),
+          measureToggleWidth("Close", "")
+        )}px`;
+      };
+
       const syncFilterToggle = () => {
         if (!filterToggle) return;
-        const label = selectedFilterLabel();
-        filterToggle.setAttribute("aria-label", label ? `Filter, ${label}` : "Filter");
-        if (filterMark) filterMark.textContent = label;
+        const selected = selectedFilterLabel();
+        const compactOpen = isCompactFilters() && filtersOpen;
+        if (filterLabel) filterLabel.textContent = compactOpen ? "Close" : "Filter";
+        if (compactOpen) {
+          filterToggle.setAttribute("aria-label", "Close");
+        } else {
+          filterToggle.setAttribute("aria-label", selected ? `Filter, ${selected}` : "Filter");
+        }
+        if (filterMark) filterMark.textContent = compactOpen ? "" : selected;
+        lockCompactToggleWidth();
       };
 
       let motion = 0;
 
-      const motionMs = () => {
-        const duration = getComputedStyle(filterSlot!).transitionDuration.split(",")[0]?.trim() ?? "0s";
+      const parseDuration = (value: string) => {
+        const duration = value.split(",")[0]?.trim() ?? "0s";
         if (duration.endsWith("ms")) return parseFloat(duration);
         if (duration.endsWith("s")) return parseFloat(duration) * 1000;
         return 0;
+      };
+
+      const motionMs = () => {
+        if (!filterSlot || !filterList) return 0;
+        const source = isCompactFilters() ? filterList : filterSlot;
+        return parseDuration(getComputedStyle(source).transitionDuration);
+      };
+
+      const clearInlineSize = () => {
+        if (!filterToggle || !filterList || !filterSlot) return;
+        filterToggle.style.width = "";
+        filterList.style.width = "";
+        filterList.style.height = "";
+        filterSlot.style.width = "";
       };
 
       const animateWidth = (element: HTMLElement, width: number) => {
@@ -350,6 +406,13 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         element.style.width = `${start}px`;
         void element.offsetWidth;
         element.style.width = `${width}px`;
+      };
+
+      const animateHeight = (element: HTMLElement, height: number) => {
+        const start = element.getBoundingClientRect().height;
+        element.style.height = `${start}px`;
+        void element.offsetHeight;
+        element.style.height = `${height}px`;
       };
 
       const contentWidth = (element: HTMLElement) => {
@@ -364,14 +427,25 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         return width;
       };
 
-      const waitForWidth = (target: number) =>
+      const contentHeight = (element: HTMLElement) => {
+        const previousHeight = element.style.height;
+        const previousTransition = element.style.transition;
+        element.style.transition = "none";
+        element.style.height = "auto";
+        const height = element.getBoundingClientRect().height;
+        element.style.height = previousHeight;
+        void element.offsetHeight;
+        element.style.transition = previousTransition;
+        return height;
+      };
+
+      const waitForSize = (read: () => number, target: number) =>
         new Promise<void>((resolve) => {
           const generation = motion;
           const started = performance.now();
           const tick = () => {
-            if (generation !== motion || !filterSlot) return;
-            const width = filterSlot.getBoundingClientRect().width;
-            if (Math.abs(width - target) < 1 || performance.now() - started > 1500) {
+            if (generation !== motion) return;
+            if (Math.abs(read() - target) < 1 || performance.now() - started > 1500) {
               resolve();
               return;
             }
@@ -393,6 +467,32 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         filterList.inert = !open;
         syncFilterToggle();
 
+        if (isCompactFilters()) {
+          filterToggle.style.width = "";
+          filterList.style.width = "";
+          filterSlot.style.width = "";
+
+          if (motionMs() === 0) {
+            filterList.style.height = open ? `${contentHeight(filterList)}px` : "";
+            return;
+          }
+
+          if (open) {
+            filterList.style.height = "";
+            animateHeight(filterList, contentHeight(filterList));
+            return;
+          }
+
+          animateHeight(filterList, 0);
+          void waitForSize(() => filterList.getBoundingClientRect().height, 0).then(() => {
+            if (generation !== motion || filtersOpen || !filterList) return;
+            filterList.style.height = "";
+          });
+          return;
+        }
+
+        filterList.style.height = "";
+
         if (motionMs() === 0) {
           filterToggle.style.width = "";
           filterList.style.width = open ? `${contentWidth(filterList)}px` : "";
@@ -412,7 +512,7 @@ function previewMedia(project: Project): { image: string; video: string; poster:
         animateWidth(filterToggle, closeWidth);
         animateWidth(filterList, 0);
         animateWidth(filterSlot, closeWidth);
-        void waitForWidth(closeWidth).then(() => {
+        void waitForSize(() => filterSlot.getBoundingClientRect().width, closeWidth).then(() => {
           if (generation !== motion || filtersOpen || !filterSlot || !filterToggle || !filterList) return;
           filterToggle.style.width = "";
           filterList.style.width = "";
@@ -425,6 +525,23 @@ function previewMedia(project: Project): { image: string; video: string; poster:
       });
 
       filterToggle?.addEventListener("click", () => setFiltersOpen(!filtersOpen), { signal });
+
+      compactFilters.addEventListener(
+        "change",
+        () => {
+          motion += 1;
+          filtersOpen = false;
+          clearInlineSize();
+          if (!filterSlot || !filterToggle || !filterList) return;
+          filterSlot.classList.remove("is-open");
+          filterToggle.setAttribute("aria-expanded", "false");
+          filterList.setAttribute("aria-hidden", "true");
+          filterList.inert = true;
+          syncFilterToggle();
+          lockCompactToggleWidth();
+        },
+        { signal }
+      );
 
       document.addEventListener(
         "pointerdown",
@@ -498,6 +615,8 @@ function previewMedia(project: Project): { image: string; video: string; poster:
           { signal }
         );
       });
+
+      lockCompactToggleWidth();
 
       searchInput?.addEventListener("input", () => applyFilter(), { signal });
       searchInput?.addEventListener(
